@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Production Calculation Software</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f0f2f5;min-height:100vh;color:#222;font-size:13px}
+.app{max-width:1500px;margin:0 auto;padding:1rem}
+.header{background:#fff;border:1px solid #ddd;border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem;display:flex;align-items:center;gap:12px}
+.header-icon{width:44px;height:44px;border-radius:10px;background:#E1F5EE;display:flex;align-items:center;justify-content:center;font-size:24px}
+.header h1{font-size:20px;font-weight:700;color:#111}
+.header p{font-size:12px;color:#666}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem}
+.tab{padding:8px 18px;border:1px solid #ccc;border-radius:8px;font-size:13px;cursor:pointer;background:#fff;color:#555;font-weight:500;transition:all 0.15s}
+.tab.active{background:#1D9E75;color:#fff;border-color:#1D9E75}
+.tab:hover:not(.active){background:#f5f5f5}
+.tab-salary{border-color:#c62828;color:#c62828}
+.tab-salary.active{background:#c62828;border-color:#c62828;color:#fff}
+.tab-salary:hover:not(.active){background:#FCEBEB}
+.tab-monthly{border-color:#185FA5;color:#185FA5}
+.tab-monthly.active{background:#185FA5;border-color:#185FA5;color:#fff}
+.tab-monthly:hover:not(.active){background:#E3F2FD}
+.sheet-wrap{overflow-x:auto;margin-bottom:1rem}
+table.main-tbl{border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.07)}
+table.main-tbl th,table.main-tbl td{border:1px solid #d0d0d0;padding:0;text-align:center;white-space:nowrap}
+table.main-tbl thead tr:first-child th{background:#1D9E75;color:#fff;font-size:12px;font-weight:700;padding:7px 8px}
+table.main-tbl thead tr:last-child th{background:#d4edda;color:#155724;font-size:11px;font-weight:600;padding:6px 8px}
+table.main-tbl tbody td{padding:0}
+table.main-tbl tbody tr{height:44px;border-bottom:2px solid #c5c5c5}
+table.main-tbl tbody td input,table.main-tbl tbody td select{width:100%;border:none;outline:none;padding:10px 6px;font-size:12px;background:transparent;color:#222;text-align:center}
+table.main-tbl tbody td input:focus,table.main-tbl tbody td select:focus{background:#fffde7}
+table.main-tbl tbody tr:nth-child(even){background:#fafafa}
+table.main-tbl tbody tr:hover{background:#f0f9f5}
+.day-locked{background:#e8f5e9!important}
+.day-locked span{display:block;padding:10px 6px;font-size:12px;color:#155724;font-weight:500}
+.pis-cell{background:#e8f5e9!important;font-weight:700;color:#1D9E75!important;padding:10px 6px}
+.man-pis-cell{background:#fff9c4!important}
+.man-pis-cell input{font-weight:700;color:#e65100!important}
+.day-save-btn{background:#1D9E75;color:#fff;border:none;border-radius:5px;padding:4px 9px;font-size:11px;cursor:pointer;font-weight:600;white-space:nowrap;display:block;width:100%;margin:2px 0}
+.day-save-btn:hover{background:#0F6E56}
+.day-mod-btn{background:#fff;color:#A32D2D;border:1px solid #E24B4A;border-radius:5px;padding:3px 8px;font-size:10px;cursor:pointer;display:block;width:100%;margin:2px 0}
+.day-mod-btn:hover{background:#FCEBEB}
+.day-saved-badge{background:#d4edda;color:#155724;border-radius:5px;padding:3px 6px;font-size:10px;font-weight:700;display:block;margin:2px 0;text-align:center}
+.done-btn{background:#185FA5;color:#fff;border:none;border-radius:8px;padding:9px 22px;font-size:14px;font-weight:700;cursor:pointer}
+.done-btn:hover{background:#0C447C}
+.add-day-btn{background:#E65100;color:#fff;border:none;border-radius:8px;padding:8px 18px;font-size:13px;font-weight:700;cursor:pointer}
+.add-day-btn:hover{background:#BF360C}
+.add-row-btn{background:#6a1b9a;color:#fff;border:none;border-radius:8px;padding:8px 18px;font-size:13px;font-weight:700;cursor:pointer}
+.add-row-btn:hover{background:#4a148c}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;z-index:999}
+.modal{background:#fff;border-radius:12px;padding:1.5rem;width:360px;border:1px solid #ddd;box-shadow:0 8px 32px rgba(0,0,0,0.15)}
+.modal h3{font-size:15px;font-weight:700;margin-bottom:12px}
+.modal label{font-size:12px;color:#666;display:block;margin-bottom:4px;font-weight:500}
+.modal input,.modal select{width:100%;padding:9px 10px;border:1px solid #ccc;border-radius:8px;font-size:13px;margin-bottom:12px;outline:none}
+.modal input:focus,.modal select:focus{border-color:#1D9E75}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end}
+.btn-cancel{background:#fff;border:1px solid #ccc;color:#555;border-radius:8px;padding:8px 16px;font-size:13px;cursor:pointer}
+.btn-ok{background:#1D9E75;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer}
+.btn-export{background:#185FA5;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer}
+.err-msg{color:#A32D2D;font-size:12px;margin-bottom:10px;display:none}
+.suc-msg{color:#155724;font-size:13px;background:#d4edda;padding:8px 12px;border-radius:8px;margin-bottom:10px;display:none}
+.toast{position:fixed;bottom:24px;right:24px;background:#1D9E75;color:#fff;padding:10px 20px;border-radius:10px;font-size:14px;z-index:1000;display:none;box-shadow:0 4px 16px rgba(0,0,0,0.15)}
+.m-badge{display:inline-block;background:#e3f2fd;color:#0d47a1;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:700}
+.sep-col{width:5px;background:#e0e0e0!important;padding:0!important}
+.grand-col{background:#0d47a1!important;color:#fff!important;font-weight:700;padding:6px 8px;font-size:13px}
+
+/* ---- SALARY SLIP STYLES ---- */
+.sl-page{background:#fff;border:1px solid #ddd;border-radius:12px;padding:1.5rem;margin-bottom:1rem}
+.sl-topbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:1rem}
+.sl-topbar h2{font-size:16px;font-weight:700;color:#c62828;flex:1}
+.sl-select{padding:9px 12px;border:1px solid #ccc;border-radius:8px;font-size:13px;min-width:220px;outline:none}
+.sl-select:focus{border-color:#c62828}
+.sl-refresh-btn{background:#1D9E75;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer}
+.sl-print-btn{background:#185FA5;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer}
+.sl-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:1rem}
+.sl-stat{background:#f8f9fa;border:1px solid #e9ecef;border-radius:10px;padding:12px;text-align:center}
+.sl-stat-label{font-size:11px;color:#666;margin-bottom:4px}
+.sl-stat-val{font-size:20px;font-weight:700;color:#111}
+.sl-stat-sub{font-size:10px;color:#888;margin-top:2px}
+
+/* Salary Slip Card */
+.slip-card{background:#fff;border:2px solid #ddd;border-radius:12px;overflow:hidden;max-width:700px;margin:0 auto}
+.slip-header{background:#1D9E75;padding:18px 24px;color:#fff;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px}
+.slip-company{font-size:16px;font-weight:700}
+.slip-sub{font-size:11px;opacity:.85;margin-top:2px}
+.slip-title-box{text-align:right}
+.slip-title{font-size:14px;font-weight:700}
+.slip-date-info{font-size:11px;opacity:.85;margin-top:3px}
+.slip-labinfo{padding:14px 24px;border-bottom:1px solid #eee;display:flex;align-items:center;gap:14px}
+.slip-avatar{width:48px;height:48px;border-radius:50%;background:#E1F5EE;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;color:#0F6E56;flex-shrink:0}
+.slip-labname{font-size:16px;font-weight:700}
+.slip-labsub{font-size:12px;color:#666;margin-top:2px}
+.slip-table-wrap{padding:14px 24px;border-bottom:1px solid #eee}
+.slip-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.slip-tbl th{background:#f0fdf4;color:#155724;padding:9px 10px;text-align:left;font-weight:600;font-size:12px;border-bottom:2px solid #d4edda}
+.slip-tbl th:not(:first-child){text-align:right}
+.slip-tbl td{padding:10px;border-bottom:1px solid #f0f0f0}
+.slip-tbl td:not(:first-child){text-align:right}
+.slip-tbl tr:last-child td{border:none}
+.badge-300{background:#E1F5EE;color:#0F6E56;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;display:inline-block}
+.badge-135{background:#E3F2FD;color:#0C447C;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;display:inline-block}
+.badge-800{background:#FFF3E0;color:#E65100;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;display:inline-block}
+.slip-total{background:#f0fdf4;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.slip-total-label{font-size:13px;color:#555}
+.slip-total-kul{font-size:13px;font-weight:700;color:#333}
+.slip-total-amount{font-size:26px;font-weight:700;color:#1D9E75}
+.slip-footer{padding:14px 24px;display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid #eee}
+.sig-area{text-align:center}
+.sig-line{width:130px;border-top:1px solid #999;margin:0 auto 5px}
+.sig-label{font-size:11px;color:#888}
+.slip-note{font-size:10px;color:#aaa;text-align:center}
+.sl-empty{text-align:center;padding:48px 20px;color:#aaa;font-size:14px}
+.sl-loading{text-align:center;padding:30px;color:#1D9E75;font-size:14px}
+.sl-nourl{background:#fff3e0;border:1px solid #ffe0b2;border-radius:8px;padding:14px 18px;color:#e65100;font-size:13px;margin-bottom:1rem}
+
+@media print{
+  .app>.header,.tabs,.sl-page .sl-topbar,.sl-page .sl-stats,.sl-nourl{display:none!important}
+  body,html{background:#fff!important}
+  .slip-card{border:2px solid #ccc!important;max-width:100%!important;border-radius:0!important}
+  .slip-header{background:#1D9E75!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sl-page{border:none!important;padding:0!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-icon">🏭</div>
+    <div>
+      <h1>Production Calculation Software</h1>
+      <p>Shade • Production Number • Metre | Dynamic Days | Day-wise Save | Manual Pis | Machine Dropdown | Labour Salary Slip</p>
+    </div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div id="formArea"></div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- Password Modal -->
+<div id="pwdModal" class="modal-overlay" style="display:none">
+  <div class="modal">
+    <h3>🔐 Password Required</h3>
+    <label>Modify karne ke liye password daale:</label>
+    <input type="password" id="pwdInput" placeholder="Password..." />
+    <p class="err-msg" id="pwdErr">❌ Galat password!</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closePwd()">Cancel</button>
+      <button class="btn-ok" id="pwdOkBtn">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Row Modal -->
+<div id="addRowModal" class="modal-overlay" style="display:none">
+  <div class="modal">
+    <h3>➕ Naya Row Add Karo</h3>
+    <label>Machine Select Karo *</label>
+    <select id="newRowMachine"></select>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeAddRow()">Cancel</button>
+      <button class="btn-ok" onclick="confirmAddRow()">✅ Add Row</button>
+    </div>
+  </div>
+</div>
+
+<!-- Google Sheet Setup Modal -->
+<div id="gsheetModal" class="modal-overlay" style="display:none">
+  <div class="modal" style="width:420px">
+    <h3>🔗 Google Sheet Se Link Karo</h3>
+    <label>Google Apps Script Web App URL</label>
+    <input type="text" id="gsheetUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+    <p style="font-size:11px;color:#888;margin-top:-8px;margin-bottom:12px">Yeh URL daalne ke baad, jab bhi koi Day Save hoga, woh entry automatically Google Sheet me chali jaayegi.</p>
+    <p class="err-msg" id="gsheetErr"></p>
+    <p class="suc-msg" id="gsheetSuc"></p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeGsheetModal()">Cancel</button>
+      <button class="btn-cancel" onclick="testGsheetUrl()">🧪 Test</button>
+      <button class="btn-ok" onclick="saveGsheetUrl()">💾 Save URL</button>
+    </div>
+  </div>
+</div>
+
+<!-- Data Done Modal -->
+<div id="ddModal" class="modal-overlay" style="display:none">
+  <div class="modal" style="width:460px;max-height:90vh;overflow-y:auto">
+    <h3>📊 Data Done — Export</h3>
+    <label>Production Number *</label>
+    <input type="text" id="ddProdNum" placeholder="e.g. A-25-3 / A-T1-3 / A-A5-3" oninput="detectProdCategory(this.value)" />
+    <div id="ddCatHint" style="font-size:11px;margin-top:-8px;margin-bottom:10px;padding:6px 8px;border-radius:6px;display:none"></div>
+    <div style="font-size:10px;color:#666;background:#f5f5f5;padding:8px 10px;border-radius:8px;margin-bottom:12px;line-height:1.7">
+      <b>📋 Format Guide:</b><br>
+      🟢 <b>300m Tube:</b> A-25-1 &nbsp;|&nbsp; <b>Tone:</b> A-T1-1 (5 colors) &nbsp;|&nbsp; <b>Article:</b> A-A1-1 (upto A-A100)<br>
+      🔵 <b>135m Tube:</b> B-20-1 &nbsp;|&nbsp; <b>Tone:</b> B-T1-1 &nbsp;|&nbsp; <b>Article:</b> B-A1-1<br>
+      🟠 <b>800m Tube:</b> H-10-1 &nbsp;|&nbsp; <b>Tone:</b> H-T1-1 &nbsp;|&nbsp; <b>Article:</b> H-A1-1
+    </div>
+    <label>Google Sheets Apps Script URL (optional)</label>
+    <input type="text" id="ddUrl" placeholder="https://script.google.com/macros/s/..." />
+    <p style="font-size:11px;color:#888;margin-top:-8px;margin-bottom:12px">URL nahi doge to CSV download hogi</p>
+    <p class="err-msg" id="ddErr"></p>
+    <p class="suc-msg" id="ddSuc"></p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeDd()">Cancel</button>
+      <button class="btn-export" onclick="doExport()">⬇️ Export / Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ALL_MACHINES={N:Array.from({length:12},(_,i)=>`N-${i+1}`),U:Array.from({length:12},(_,i)=>`U-${i+1}`),A:Array.from({length:6},(_,i)=>`A-${i+1}`)};
+const FORMS=[{id:'N',label:'N-1 to N-12',range:[1,12],prefix:'N'},{id:'U',label:'U-1 to U-12',range:[1,12],prefix:'U'},{id:'A',label:'A-1 to A-6',range:[1,6],prefix:'A'}];
+const METRES=[300,135,800];
+const MULT={300:25,135:20,800:10};
+const PRICE={300:0.12,135:0.12,800:0.30};
+const PWD='prod2024';
+const DAY_COLORS=['#1D9E75','#1565c0','#283593','#6a1b9a','#b71c1c','#e65100','#33691e','#004d40'];
+
+// -1 = salary tab, 0/1/2 = production forms
+let activeForm=0;
+
+let LABOUR_NAMES=[];
+try{LABOUR_NAMES=JSON.parse(localStorage.getItem('labourNames')||'[]');}catch(e){LABOUR_NAMES=[];}
+function saveLabourNames(){try{localStorage.setItem('labourNames',JSON.stringify(LABOUR_NAMES));}catch(e){}}
+function addLabourName(ri,di){
+  const name=prompt('Naya Labour Name daalo:');
+  if(name&&name.trim()){
+    const clean=name.trim();
+    if(!LABOUR_NAMES.includes(clean)){LABOUR_NAMES.push(clean);saveLabourNames();}
+    saveVisibleInputs();
+    const r=entries[FORMS[activeForm].id][ri];
+    if(r.days[di])r.days[di].labour=clean;
+    renderForm();toast(`✅ Labour "${clean}" add ho gaya!`);
+  }else{renderForm();}
+}
+function deleteLabourName(name){
+  if(!name)return;
+  if(!confirm(`"${name}" ko list se delete karna hai?`))return;
+  LABOUR_NAMES=LABOUR_NAMES.filter(n=>n!==name);
+  saveLabourNames();renderForm();toast(`🗑️ Labour "${name}" delete ho gaya!`);
+}
+
+let entries={};
+FORMS.forEach(f=>{entries[f.id]=[];for(let n=f.range[0];n<=f.range[1];n++)entries[f.id].push(makeRow(f.prefix,n));});
+function makeRow(prefix,n){return{shade:'',prod:'',metre:'',days:[{date:'',labour:'',machine:prefix+'-'+n,box:'',manualPis:'',savedDay:false},{date:'',labour:'',machine:prefix+'-'+n,box:'',manualPis:'',savedDay:false}]};}
+function getFormDayCount(fi){const list=entries[FORMS[fi].id];let mx=2;list.forEach(r=>{if(r.days.length>mx)mx=r.days.length;});return mx;}
+function getMachineList(fi){return ALL_MACHINES[FORMS[fi].prefix]||[];}
+function calcReading(metre,box,manualPis){const m=parseInt(metre)||0,b=parseFloat(box)||0,mp=parseFloat(manualPis)||0;return b*(MULT[m]||0)+mp;}
+function getDayPis(r,di){const d=r.days[di];if(!d)return 0;const curr=calcReading(r.metre,d.box,d.manualPis);if(di===0)return Math.round(curr);const prev=r.days[di-1];return Math.round(curr-(prev?calcReading(r.metre,prev.box,prev.manualPis):0));}
+function getCumulativePis(r,di){let t=0;for(let i=0;i<=di;i++)t+=getDayPis(r,i);return t;}
+function getGrandTotal(r){return r.days.reduce((s,_,i)=>s+getDayPis(r,i),0);}
+
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',2800);}
+function closePwd(){document.getElementById('pwdModal').style.display='none';document.getElementById('pwdErr').style.display='none';document.getElementById('pwdInput').value='';}
+function openPwd(cb){
+  document.getElementById('pwdModal').style.display='flex';
+  document.getElementById('pwdErr').style.display='none';
+  document.getElementById('pwdInput').value='';
+  document.getElementById('pwdOkBtn').onclick=()=>{if(document.getElementById('pwdInput').value===PWD){closePwd();cb();}else document.getElementById('pwdErr').style.display='block';};
+  setTimeout(()=>document.getElementById('pwdInput').focus(),100);
+}
+function closeDd(){document.getElementById('ddModal').style.display='none';}
+function openDd(){document.getElementById('ddModal').style.display='flex';document.getElementById('ddErr').style.display='none';document.getElementById('ddSuc').style.display='none';const urlEl=document.getElementById('ddUrl');if(urlEl&&!urlEl.value)urlEl.value=GSHEET_URL||'';}
+
+let GSHEET_URL=localStorage.getItem('gsheetUrl')||'';
+let USED_PROD_NUMBERS=[];
+try{USED_PROD_NUMBERS=JSON.parse(localStorage.getItem('usedProdNumbers')||'[]');}catch(e){USED_PROD_NUMBERS=[];}
+function saveUsedProdNumbers(){try{localStorage.setItem('usedProdNumbers',JSON.stringify(USED_PROD_NUMBERS));}catch(e){}}
+function detectProdCategory(val){
+  const hint=document.getElementById('ddCatHint');
+  if(!hint)return;
+  if(!val){hint.style.display='none';return;}
+  const p=val.trim().toUpperCase();
+  let metre='',cat='',color='',sheet='';
+  if(p.startsWith('A-')){metre='300m (×25)';}
+  else if(p.startsWith('B-')){metre='135m (×20)';}
+  else if(p.startsWith('H-')){metre='800m (×10)';}
+  const rest=p.slice(2);
+  if(/^T\d+-\d+$/.test(rest)){cat='🎨 Tone';color='#e3f2fd';}
+  else if(/^A\d+-\d+$/.test(rest)){cat='📦 Article';color='#fff3e0';}
+  else if(/^\d+-\d+$/.test(rest)){cat='🔩 Tube';color='#e8f5e9';}
+  if(metre&&cat){
+    const sheetName=metre.startsWith('300')?'300m':metre.startsWith('135')?'135m':'800m';
+    hint.style.display='block';hint.style.background=color;
+    hint.style.border='1px solid #ccc';
+    hint.innerHTML=`✅ Sheet: <b>${sheetName} ${cat}</b> mein jayega`;
+  }else{
+    hint.style.display='block';hint.style.background='#ffebee';hint.style.border='1px solid #ffcdd2';
+    hint.innerHTML='⚠️ Format sahi nahi — Format Guide dekho neeche';
+  }
+}
+function isProdNumberUsed(p){return USED_PROD_NUMBERS.some(x=>x.toLowerCase()===(p||'').trim().toLowerCase());}
+function markProdNumberUsed(p){if(p&&!isProdNumberUsed(p)){USED_PROD_NUMBERS.push(p.trim());saveUsedProdNumbers();}}
+function openGsheetModal(){document.getElementById('gsheetUrlInput').value=GSHEET_URL;document.getElementById('gsheetErr').style.display='none';document.getElementById('gsheetSuc').style.display='none';document.getElementById('gsheetModal').style.display='flex';}
+function closeGsheetModal(){document.getElementById('gsheetModal').style.display='none';}
+function saveGsheetUrl(){
+  const url=document.getElementById('gsheetUrlInput').value.trim();
+  const errEl=document.getElementById('gsheetErr'),sucEl=document.getElementById('gsheetSuc');
+  errEl.style.display='none';sucEl.style.display='none';
+  if(url&&!url.includes('script.google.com')){errEl.textContent='⚠️ Yeh valid Google Apps Script URL nahi lag raha.';errEl.style.display='block';return;}
+  GSHEET_URL=url;localStorage.setItem('gsheetUrl',url);
+  sucEl.textContent=url?'✅ URL save ho gayi!':'✅ URL hata di gayi.';sucEl.style.display='block';
+}
+async function testGsheetUrl(){
+  const url=document.getElementById('gsheetUrlInput').value.trim();
+  const errEl=document.getElementById('gsheetErr'),sucEl=document.getElementById('gsheetSuc');
+  errEl.style.display='none';sucEl.style.display='none';
+  if(!url){errEl.textContent='URL daalo pehle.';errEl.style.display='block';return;}
+  try{await fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({test:true,time:new Date().toLocaleString('en-IN')})});sucEl.textContent='✅ Test entry bhej diya!';sucEl.style.display='block';}
+  catch(e){errEl.textContent='Error: '+e.message;errEl.style.display='block';}
+}
+
+// ==================== TABS ====================
+function renderTabs(){
+  const prodTabs=FORMS.map((f,i)=>`<button class="tab${activeForm===i?' active':''}" onclick="switchForm(${i})">${f.label}</button>`).join('');
+  const salTab=`<button class="tab tab-salary${activeForm===-1?' active':''}" onclick="switchToSalary()">💰 Labour Salary Slip</button>`;
+  const monTab=`<button class="tab tab-monthly${activeForm===-2?' active':''}" onclick="switchToMonthly()">📈 Monthly Production</button>`;
+  document.getElementById('tabs').innerHTML=prodTabs+salTab+monTab;
+}
+function switchForm(i){if(activeForm>=0)saveVisibleInputs();activeForm=i;renderTabs();renderForm();}
+function switchToSalary(){if(activeForm>=0)saveVisibleInputs();activeForm=-1;renderTabs();renderSalaryPage();}
+function switchToMonthly(){if(activeForm>=0)saveVisibleInputs();activeForm=-2;renderTabs();renderMonthlyPage();}
+
+// ==================== SALARY SLIP PAGE ====================
+let labourCache=[];
+
+/* ---- JSONP helper: Google Apps Script GET requests ke liye CORS bypass ---- */
+function jsonpFetch(url){
+  return new Promise(function(resolve,reject){
+    var cbName='_gs_cb_'+Date.now()+'_'+Math.floor(Math.random()*9999);
+    var script=document.createElement('script');
+    var timer=setTimeout(function(){
+      delete window[cbName];script.remove();
+      reject(new Error('Timeout — Sheet se jawab nahi aaya'));
+    },15000);
+    window[cbName]=function(data){
+      clearTimeout(timer);delete window[cbName];script.remove();resolve(data);
+    };
+    script.onerror=function(){
+      clearTimeout(timer);delete window[cbName];script.remove();
+      reject(new Error('Script load fail — URL check karo'));
+    };
+    script.src=url+(url.includes('?')?'&':'?')+'callback='+cbName;
+    document.head.appendChild(script);
+  });
+}
+
+function renderSalaryPage(){
+  const fa=document.getElementById('formArea');
+  const hasUrl=!!GSHEET_URL;
+  fa.innerHTML=`
+  <div class="sl-page" id="slipPageArea">
+    ${!hasUrl?`<div class="sl-nourl">⚠️ Google Sheet URL set nahi hai — pehle <b>🔗 Google Sheet Link Karo</b> se URL save karo, tab labour data yahan aayega.</div>`:''}
+    <div class="sl-topbar">
+      <h2>💰 Labour Salary Slip</h2>
+      <select class="sl-select" id="labourDropdown" onchange="showSlip()">
+        <option value="">-- Labour select karo --</option>
+      </select>
+      <button class="sl-refresh-btn" onclick="loadLabourData()">🔄 Refresh Data</button>
+      <button class="sl-print-btn" onclick="printSlip()">🖨️ Print / PDF</button>
+      <button class="btn-export" style="border-radius:8px" onclick="openGsheetModal()">🔗 ${GSHEET_URL?'Sheet Linked ✅':'Google Sheet Link Karo'}</button>
+    </div>
+    <div class="sl-stats" id="slStats" style="display:none">
+      <div class="sl-stat"><div class="sl-stat-label">300m Pis</div><div class="sl-stat-val" id="ss300p">0</div><div class="sl-stat-sub">× Rs. 0.12</div></div>
+      <div class="sl-stat"><div class="sl-stat-label">135m Pis</div><div class="sl-stat-val" id="ss135p">0</div><div class="sl-stat-sub">× Rs. 0.12</div></div>
+      <div class="sl-stat"><div class="sl-stat-label">800m Pis</div><div class="sl-stat-val" id="ss800p">0</div><div class="sl-stat-sub">× Rs. 0.30</div></div>
+      <div class="sl-stat"><div class="sl-stat-label">Kul Salary</div><div class="sl-stat-val" id="ssTot" style="color:#1D9E75">₹0</div><div class="sl-stat-sub">Total amount</div></div>
+    </div>
+    <div id="slipCardArea">
+      <div class="sl-empty">⬆️ Pehle labour ka naam select karo</div>
+    </div>
+  </div>`;
+  if(hasUrl) loadLabourData();
+}
+
+async function loadLabourData(){
+  if(!GSHEET_URL){toast('⚠️ Pehle Google Sheet URL set karo!');return;}
+  const sel=document.getElementById('labourDropdown');
+  if(!sel)return;
+  sel.innerHTML='<option value="">⏳ Load ho raha hai...</option>';
+  try{
+    const json=await jsonpFetch(GSHEET_URL+'?action=getLabourList');
+    labourCache=(json.data||[]);
+    sel.innerHTML='<option value="">-- Labour select karo --</option>';
+    labourCache.forEach((l,i)=>{
+      const opt=document.createElement('option');
+      opt.value=i;opt.textContent=l.name;
+      sel.appendChild(opt);
+    });
+    if(labourCache.length===0)sel.innerHTML='<option value="">Sheet me koi labour data nahi hai abhi</option>';
+    toast('✅ '+labourCache.length+' labour load ho gaye!');
+  }catch(err){
+    sel.innerHTML='<option value="">❌ Load fail — Sheet URL check karo</option>';
+    toast('❌ Data load nahi hua: '+err.message);
+  }
+}
+
+function showSlip(){
+  const sel=document.getElementById('labourDropdown');
+  const idx=sel?sel.value:'';
+  const statsEl=document.getElementById('slStats');
+  const cardEl=document.getElementById('slipCardArea');
+  if(idx===''||idx===null||idx===undefined){
+    if(statsEl)statsEl.style.display='none';
+    if(cardEl)cardEl.innerHTML='<div class="sl-empty">⬆️ Pehle labour ka naam select karo</div>';
+    return;
+  }
+  const l=labourCache[parseInt(idx)];
+  if(!l)return;
+
+  if(statsEl){
+    document.getElementById('ss300p').textContent=l.pis300||0;
+    document.getElementById('ss135p').textContent=l.pis135||0;
+    document.getElementById('ss800p').textContent=l.pis800||0;
+    document.getElementById('ssTot').textContent='₹'+(l.totSal||0).toFixed(2);
+    statsEl.style.display='grid';
+  }
+
+  const today=new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'});
+  const month=new Date().toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  const initials=(l.name||'?').trim().split(' ').map(w=>w[0]||'').join('').toUpperCase().slice(0,2);
+
+  let rows='';
+  if(l.pis300>0)rows+=`<tr><td><span class="badge-300">300 Metre</span></td><td>${l.pis300}</td><td>₹ 0.12</td><td><b>₹ ${(l.sal300||0).toFixed(2)}</b></td></tr>`;
+  if(l.pis135>0)rows+=`<tr><td><span class="badge-135">135 Metre</span></td><td>${l.pis135}</td><td>₹ 0.12</td><td><b>₹ ${(l.sal135||0).toFixed(2)}</b></td></tr>`;
+  if(l.pis800>0)rows+=`<tr><td><span class="badge-800">800 Metre</span></td><td>${l.pis800}</td><td>₹ 0.30</td><td><b>₹ ${(l.sal800||0).toFixed(2)}</b></td></tr>`;
+  if(!rows)rows='<tr><td colspan="4" style="text-align:center;color:#888;padding:16px">Koi pis nahi mila abhi</td></tr>';
+
+  if(cardEl)cardEl.innerHTML=`
+  <div class="slip-card" id="printableSlip">
+    <div class="slip-header">
+      <div>
+        <div class="slip-company">Production Company</div>
+        <div class="slip-sub">Textile Manufacturing Unit</div>
+      </div>
+      <div class="slip-title-box">
+        <div class="slip-title">SALARY SLIP</div>
+        <div class="slip-date-info">Maah: ${month}</div>
+        <div class="slip-date-info">Date: ${today}</div>
+      </div>
+    </div>
+    <div class="slip-labinfo">
+      <div class="slip-avatar">${initials}</div>
+      <div>
+        <div class="slip-labname">${l.name}</div>
+        <div class="slip-labsub">Kul Pis: ${l.totPis||0} &nbsp;|&nbsp; Last Updated: ${l.updated?new Date(l.updated).toLocaleDateString('en-IN'):'-'}</div>
+      </div>
+    </div>
+    <div class="slip-table-wrap">
+      <table class="slip-tbl">
+        <thead><tr><th>Metre Type</th><th>Total Pis</th><th>Rate / Pis</th><th>Amount</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="slip-total">
+      <div>
+        <div class="slip-total-label">Kul Pis: ${l.totPis||0}</div>
+        <div style="font-size:11px;color:#888;margin-top:2px">300m×0.12 + 135m×0.12 + 800m×0.30</div>
+      </div>
+      <div style="text-align:right">
+        <div class="slip-total-label">Kul Salary</div>
+        <div class="slip-total-amount">₹ ${(l.totSal||0).toFixed(2)}</div>
+      </div>
+    </div>
+    <div class="slip-footer">
+      <div class="sig-area"><div class="sig-line"></div><div class="sig-label">Labour Hastaakshar</div></div>
+      <div class="slip-note">Yeh slip computer generated hai</div>
+      <div class="sig-area"><div class="sig-line"></div><div class="sig-label">Manager Hastaakshar</div></div>
+    </div>
+  </div>`;
+}
+
+function printSlip(){
+  const sel=document.getElementById('labourDropdown');
+  if(!sel||sel.value===''){toast('⚠️ Pehle labour select karo!');return;}
+  window.print();
+}
+
+// ==================== MONTHLY PRODUCTION PAGE ====================
+function renderMonthlyPage(){
+  const fa=document.getElementById('formArea');
+  const hasUrl=!!GSHEET_URL;
+  fa.innerHTML=`
+  <div class="sl-page" id="monthlyPageArea">
+    ${!hasUrl?`<div class="sl-nourl">⚠️ Google Sheet URL set nahi hai — pehle <b>🔗 Google Sheet Link Karo</b> se URL save karo, tab monthly production yahan aayega.</div>`:''}
+    <div class="sl-topbar">
+      <h2 style="color:#185FA5">📈 Monthly Total Production (300m / 135m / 800m)</h2>
+      <button class="sl-refresh-btn" onclick="loadMonthlyData()">🔄 Refresh Data</button>
+      <button class="btn-export" style="border-radius:8px" onclick="openGsheetModal()">🔗 ${GSHEET_URL?'Sheet Linked ✅':'Google Sheet Link Karo'}</button>
+    </div>
+    <div id="monthlyTableArea">
+      <div class="sl-empty">⬆️ Refresh dabao data dekhne ke liye</div>
+    </div>
+  </div>`;
+  if(hasUrl) loadMonthlyData();
+}
+
+async function loadMonthlyData(){
+  if(!GSHEET_URL){toast('⚠️ Pehle Google Sheet URL set karo!');return;}
+  const area=document.getElementById('monthlyTableArea');
+  if(!area)return;
+  area.innerHTML='<div class="sl-loading">⏳ Load ho raha hai...</div>';
+  try{
+    const json=await jsonpFetch(GSHEET_URL+'?action=getMonthlyProduction');
+    const list=json.data||[];
+    if(list.length===0){area.innerHTML='<div class="sl-empty">Abhi tak koi production data sheet me nahi hai</div>';return;}
+    const tot300=list.reduce((s,m)=>s+(Number(m.pis300)||0),0);
+    const tot135=list.reduce((s,m)=>s+(Number(m.pis135)||0),0);
+    const tot800=list.reduce((s,m)=>s+(Number(m.pis800)||0),0);
+    const grand=tot300+tot135+tot800;
+    const rows=list.map(m=>`<tr><td style="font-weight:600;text-align:left">${m.month||''}</td><td><span class="badge-300">${m.pis300||0}</span></td><td><span class="badge-135">${m.pis135||0}</span></td><td><span class="badge-800">${m.pis800||0}</span></td><td style="font-weight:700;color:#0d47a1">${m.total||0}</td></tr>`).join('');
+    area.innerHTML=`
+      <div class="sl-stats" style="margin-bottom:1rem">
+        <div class="sl-stat"><div class="sl-stat-label">300m Total Pis</div><div class="sl-stat-val">${tot300}</div></div>
+        <div class="sl-stat"><div class="sl-stat-label">135m Total Pis</div><div class="sl-stat-val">${tot135}</div></div>
+        <div class="sl-stat"><div class="sl-stat-label">800m Total Pis</div><div class="sl-stat-val">${tot800}</div></div>
+        <div class="sl-stat"><div class="sl-stat-label">Grand Total</div><div class="sl-stat-val" style="color:#185FA5">${grand}</div></div>
+      </div>
+      <table class="slip-tbl" style="width:100%;border:1px solid #eee">
+        <thead><tr><th>Month</th><th>300 Metre Pis</th><th>135 Metre Pis</th><th>800 Metre Pis</th><th>Total Pis</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+    toast('✅ Monthly production data load ho gaya!');
+  }catch(err){
+    area.innerHTML='<div class="sl-empty">❌ Load fail ho gaya — Sheet URL check karo</div>';
+    toast('❌ Data load nahi hua: '+err.message);
+  }
+}
+
+// ==================== PRODUCTION FORM ====================
+function saveVisibleInputs(){
+  if(activeForm<0)return;
+  const fi=activeForm,f=FORMS[fi],list=entries[f.id];
+  const dayCount=getFormDayCount(fi);
+  list.forEach((r,ri)=>{
+    const g=(id)=>{const el=document.getElementById(id);return el?el.value:'';};
+    if(!r.shadeLockedAll){r.shade=g(`r${ri}_shade`);r.prod=g(`r${ri}_prod`);r.metre=g(`r${ri}_metre`);}
+    for(let di=0;di<dayCount;di++){
+      if(!r.days[di])r.days[di]={date:'',labour:'',machine:f.prefix+'-'+(f.range[0]+ri),box:'',manualPis:'',savedDay:false};
+      if(!r.days[di].savedDay){r.days[di].date=g(`r${ri}_d${di}_date`);r.days[di].labour=g(`r${ri}_d${di}_labour`);r.days[di].machine=g(`r${ri}_d${di}_machine`);r.days[di].box=g(`r${ri}_d${di}_box`);r.days[di].manualPis=g(`r${ri}_d${di}_manpis`);}
+    }
+  });
+}
+function updateRow(ri){
+  saveVisibleInputs();
+  const fi=activeForm,r=entries[FORMS[fi].id][ri];
+  const dayCount=getFormDayCount(fi);
+  const s=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+  for(let di=0;di<dayCount;di++){s(`r${ri}_pis${di}`,getDayPis(r,di));if(di>0){s(`r${ri}_d${di}_shade_info`,r.shade||'');s(`r${ri}_d${di}_prod_info`,r.prod||'');s(`r${ri}_d${di}_metre_info`,r.metre?r.metre+'m':'');}}
+  s(`r${ri}_grandtot`,getGrandTotal(r));updateGrandTotal();
+}
+function updateGrandTotal(){
+  saveVisibleInputs();
+  const list=entries[FORMS[activeForm].id];
+  const grand=list.reduce((s,r)=>s+getGrandTotal(r),0);
+  const el=document.getElementById('grandTotalPis');if(el)el.textContent=grand;
+}
+async function saveDayRow(ri,di){
+  saveVisibleInputs();
+  const fi=activeForm,f=FORMS[fi],r=entries[f.id][ri],d=r.days[di];
+  if(!r.shade||!r.metre){toast('⚠️ Pehle Shade Number aur Metre bharo!');return;}
+  if(!r.prod){toast('⚠️ Prod No zaroori hai!');return;}
+  if(!d.date||!d.labour||!d.machine){toast(`⚠️ Day ${di+1}: Date, Labour aur Machine zaroori hai!`);return;}
+  if(!d.box&&d.box!==0){toast(`⚠️ Day ${di+1}: Box (meter reading) zaroori hai!`);return;}
+  if(di===0&&isProdNumberUsed(r.prod)){toast(`⛔ Prod No "${r.prod}" already Data Done ho chuka hai!`);return;}
+  d.savedDay=true;
+  if(di===0)r.shadeLockedAll=true;
+  renderForm();
+
+  // ✅ DAY SAVE HOTE HI GOOGLE SHEET ME DATA BHEJO
+  if(GSHEET_URL && GSHEET_URL.includes('script.google.com')){
+    const dept=r.metre==='300'?'300m':r.metre==='135'?'135m':'800m';
+    const currentPis=getDayPis(r,di);
+    const totalSoFar=getCumulativePis(r,di);
+    const payload={
+      action:'saveDay',
+      department:dept,
+      productionNumber:r.prod,
+      shadeNumber:r.shade,
+      totalPis:totalSoFar,
+      dayNumber:di+1,
+      date:d.date,
+      labourName:d.labour,
+      pis:currentPis,
+      form:f.label
+    };
+    try{
+      await fetch(GSHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+      toast(`✅ Day ${di+1} save + Google Sheet me gaya! 📊`);
+    }catch(err){
+      toast(`✅ Day ${di+1} save ho gaya! (Sheet me error: ${err.message})`);
+    }
+  }else{
+    toast(`✅ Day ${di+1} save ho gaya! (Sheet link karo automatic sync ke liye)`);
+  }
+}
+function modifyDayRow(ri,di){openPwd(()=>{entries[FORMS[activeForm].id][ri].days[di].savedDay=false;renderForm();toast(`🔓 Day ${di+1} unlock ho gaya!`);});}
+function addDay(){
+  saveVisibleInputs();
+  const fi=activeForm,f=FORMS[fi],list=entries[f.id];
+  list.forEach((r,ri)=>{const defM=r.days[r.days.length-1]?.machine||f.prefix+'-'+(f.range[0]+ri);r.days.push({date:'',labour:'',machine:defM,box:'',manualPis:'',savedDay:false});});
+  renderForm();toast('✅ Naya din add ho gaya!');
+}
+function openAddRow(){saveVisibleInputs();const fi=activeForm,machines=getMachineList(fi),sel=document.getElementById('newRowMachine');sel.innerHTML=machines.map(m=>`<option value="${m}">${m}</option>`).join('');document.getElementById('addRowModal').style.display='flex';}
+function closeAddRow(){document.getElementById('addRowModal').style.display='none';}
+function confirmAddRow(){
+  const machine=document.getElementById('newRowMachine').value;
+  const fi=activeForm,f=FORMS[fi],list=entries[f.id],dayCount=getFormDayCount(fi);
+  const newRow={shade:'',prod:'',metre:'',shadeLockedAll:false,days:[]};
+  for(let di=0;di<dayCount;di++)newRow.days.push({date:'',labour:'',machine:machine,box:'',manualPis:'',savedDay:false});
+  list.push(newRow);closeAddRow();renderForm();toast(`✅ Naya row add ho gaya — Machine: ${machine}`);
+}
+
+function renderForm(){
+  if(activeForm===-1){renderSalaryPage();return;}
+  if(activeForm===-2){renderMonthlyPage();return;}
+  const fi=activeForm,f=FORMS[fi],list=entries[f.id],dayCount=getFormDayCount(fi),machines=getMachineList(fi);
+  let dayHeaders='',subHeaders='';
+  for(let di=0;di<dayCount;di++){
+    const color=DAY_COLORS[di%DAY_COLORS.length];
+    dayHeaders+=`<th colspan="10" style="background:${color};color:#fff;font-size:12px;padding:7px 8px">Day ${di+1}</th><th class="sep-col" rowspan="2"></th>`;
+    subHeaders+=`<th style="background:#c8e6c9;color:#1b5e20">Shade No</th><th style="background:#c8e6c9;color:#1b5e20">Prod No</th><th style="background:#c8e6c9;color:#1b5e20">Metre</th><th>Date</th><th>Labour Name</th><th>Machine</th><th>Box</th><th style="background:#fff3cd;color:#856404">Manual Pis</th><th>Pis</th><th>Save/Status</th>`;
+  }
+  let rows='';
+  list.forEach((r,ri)=>{
+    const shLocked=!!r.shadeLockedAll;
+    const shadeCell=shLocked?`<span style="display:block;padding:10px 6px;font-size:12px;font-weight:500">${r.shade||''}</span>`:`<input type="text" id="r${ri}_shade" value="${r.shade||''}" oninput="updateRow(${ri})" style="width:100%;border:none;outline:none;padding:10px 6px;font-size:12px;background:transparent;text-align:center"/>`;
+    const prodCell=shLocked?`<span style="display:block;padding:10px 6px;font-size:12px">${r.prod||''}</span>`:`<input type="text" id="r${ri}_prod" value="${r.prod||''}" oninput="updateRow(${ri})" style="width:100%;border:none;outline:none;padding:10px 6px;font-size:12px;background:transparent;text-align:center"/>`;
+    const metreCell=shLocked?`<span style="display:block;padding:10px 6px;font-size:12px">${r.metre||''} ${r.metre?`<span class="m-badge">×${MULT[parseInt(r.metre)]||''}</span>`:''}</span>`:`<select id="r${ri}_metre" onchange="updateRow(${ri})" style="width:100%;border:none;outline:none;padding:10px 6px;font-size:12px;background:transparent;text-align:center"><option value="">--</option>${METRES.map(m=>`<option value="${m}"${r.metre==m?' selected':''}>${m}m ×${MULT[m]}</option>`).join('')}</select>`;
+    let dayCells='';
+    for(let di=0;di<dayCount;di++){
+      const d=r.days[di]||{date:'',labour:'',machine:f.prefix+'-'+(f.range[0]+ri),box:'',manualPis:'',savedDay:false};
+      const saved=!!d.savedDay,dp=getDayPis(r,di),mVal=parseInt(r.metre)||0;
+      const pisHint=mVal===300?'<br><span style="font-size:9px;color:#888">Box×25+Pis</span>':'';
+      const inp=(id,val,type='text',extra='')=>saved?`<span style="display:block;padding:10px 6px;font-size:12px;color:#155724">${val||''}</span>`:`<input type="${type}" id="${id}" value="${val||''}" ${extra} oninput="updateRow(${ri})" onchange="updateRow(${ri})" style="width:100%;border:none;outline:none;padding:10px 6px;font-size:12px;background:transparent;text-align:center"/>`;
+      const machineCell=saved?`<span style="display:block;padding:10px 6px;font-size:12px;color:#155724">${d.machine||''}</span>`:`<select id="r${ri}_d${di}_machine" onchange="updateRow(${ri})" style="width:100%;border:none;outline:none;padding:10px 6px;font-size:12px;background:transparent;text-align:center"><option value="">--Select--</option>${machines.map(m=>`<option value="${m}"${d.machine===m?' selected':''}>${m}</option>`).join('')}</select>`;
+      const actionCell=saved?`<span class="day-saved-badge">✅ Saved</span><button class="day-mod-btn" onclick="modifyDayRow(${ri},${di})">✏️ Modify</button>`:`<div style="display:flex;flex-direction:column;gap:3px;padding:3px 4px"><button class="day-save-btn" onclick="saveDayRow(${ri},${di})">💾 Save Day ${di+1}</button></div>`;
+      const bg=saved?'background:#f0fff4;':'';
+      let shadeRepeat,prodRepeat,metreRepeat;
+      if(di===0){shadeRepeat=shadeCell;prodRepeat=prodCell;metreRepeat=metreCell;}
+      else{const infoStyle=`display:block;padding:10px 6px;font-size:12px;font-weight:600;color:#155724;background:#e8f5e9;text-align:center`;shadeRepeat=`<span id="r${ri}_d${di}_shade_info" style="${infoStyle}">${r.shade||''}</span>`;prodRepeat=`<span id="r${ri}_d${di}_prod_info" style="${infoStyle}">${r.prod||''}</span>`;metreRepeat=`<span id="r${ri}_d${di}_metre_info" style="${infoStyle}">${r.metre?r.metre+'m':''}</span>`;}
+      const labourOpts=LABOUR_NAMES.map(n=>`<option value="${n}"${d.labour===n?' selected':''}>${n}</option>`).join('');
+      const labourCell=saved?`<span style="display:block;padding:10px 6px;font-size:12px;color:#155724">${d.labour||''}</span>`:`<div style="display:flex;align-items:center;gap:2px"><select id="r${ri}_d${di}_labour" onchange="if(this.value==='__add__'){addLabourName(${ri},${di});}else{updateRow(${ri});}" style="flex:1;border:none;outline:none;padding:10px 4px;font-size:12px;background:transparent;text-align:center"><option value="">--Select--</option>${labourOpts}<option value="__add__">➕ Naya Naam Add Karo</option></select>${d.labour?`<button type="button" onclick="deleteLabourName('${d.labour.replace(/'/g,"\\'")}')\" style="border:none;background:transparent;color:#A32D2D;cursor:pointer;font-size:12px;padding:2px">🗑️</button>`:''}</div>`;
+      dayCells+=`<td style="background:#e8f5e9;min-width:80px">${shadeRepeat}</td><td style="background:#e8f5e9;min-width:90px">${prodRepeat}</td><td style="background:#e8f5e9;min-width:95px">${metreRepeat}</td><td style="${bg}min-width:82px">${inp(`r${ri}_d${di}_date`,d.date,'date')}</td><td style="${bg}min-width:130px">${labourCell}</td><td style="${bg}min-width:95px">${machineCell}</td><td style="${bg}min-width:60px">${inp(`r${ri}_d${di}_box`,d.box,'number','min="0"')}</td><td class="man-pis-cell" style="min-width:70px">${saved?`<span style="display:block;padding:10px 6px;font-size:12px;font-weight:700;color:#e65100">${d.manualPis||0}</span>`:inp(`r${ri}_d${di}_manpis`,d.manualPis,'number','min="0"')}</td><td class="pis-cell" style="min-width:60px"><span id="r${ri}_pis${di}">${dp}</span>${pisHint}</td><td style="${bg}min-width:95px;padding:3px 5px">${actionCell}</td><td class="sep-col"></td>`;
+    }
+    rows+=`<tr>${dayCells}<td class="grand-col" style="min-width:70px"><span id="r${ri}_grandtot">${getGrandTotal(r)}</span></td></tr>`;
+  });
+  const grand=list.reduce((s,r)=>s+getGrandTotal(r),0);
+  document.getElementById('formArea').innerHTML=`
+  <div class="sheet-wrap">
+  <table class="main-tbl">
+    <thead><tr>${dayHeaders}<th rowspan="2" style="background:#0d47a1;color:#fff;min-width:70px">Total<br>Pis</th></tr><tr>${subHeaders}</tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div>
+  <div style="display:flex;gap:10px;margin-bottom:1rem;flex-wrap:wrap">
+    <button class="add-row-btn" onclick="openAddRow()">➕ Row Add Karo</button>
+    <button class="add-day-btn" onclick="addDay()">📅 Naya Din Add Karo</button>
+    <button class="btn-export" style="border-radius:8px" onclick="openGsheetModal()">🔗 ${GSHEET_URL?'Sheet Linked ✅':'Google Sheet Link Karo'}</button>
+    <div style="margin-left:auto;display:flex;gap:10px;align-items:center">
+      <span style="font-size:13px;color:#555">Total Pis:</span>
+      <span style="font-size:22px;font-weight:700;color:#1D9E75" id="grandTotalPis">${grand}</span>
+      <button class="done-btn" onclick="openDd()">📊 Data Done</button>
+    </div>
+  </div>
+  <div style="background:#fff3e0;border:1px solid #ffe0b2;border-radius:8px;padding:10px 16px;font-size:12px;color:#e65100">
+    💡 <b>Box = Meter Reading (cumulative counter)</b> &nbsp;|&nbsp; <b>300m:</b> ×25 &nbsp; <b>135m:</b> ×20 &nbsp; <b>800m:</b> ×10 &nbsp;|&nbsp; 🔵 Shade/Prod/Metre Day 1 mein dalo — aage auto aata hai. &nbsp;|&nbsp; ✅ <b>Day Save hote hi Google Sheet me data jaata hai!</b>
+  </div>`;
+}
+
+function buildCSV(prodNum,rowsToExport){
+  const fi=activeForm,f=FORMS[fi],dayCount=getFormDayCount(fi);
+  const h1=['Production: '+prodNum,'Form: '+f.label,'Date: '+new Date().toLocaleString('en-IN')];
+  let h2=['Shade','Prod No','Metre',''];
+  for(let di=0;di<dayCount;di++)h2.push(`Date D${di+1}`,`Labour D${di+1}`,`Machine D${di+1}`,`Box D${di+1}`,`Manual Pis D${di+1}`,`Pis D${di+1}`,`Total D${di+1}`,`Saved D${di+1}`,'');
+  h2.push('Grand Total');
+  const data=rowsToExport.map(r=>{
+    let row=[r.shade,r.prod,r.metre,''];
+    for(let di=0;di<dayCount;di++){const d=r.days[di]||{};if(!d.savedDay){row.push('','','','','','','','NO','');continue;}row.push(d.date||'',d.labour||'',d.machine||'',d.box||'',d.manualPis||'',getDayPis(r,di),getCumulativePis(r,di),'YES','');}
+    row.push(getGrandTotal(r));return row;
+  });
+  return[[h1],[],h2,...data].map(row=>row.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+}
+function resetRows(rowIndices){const fi=activeForm,f=FORMS[fi],list=entries[f.id];rowIndices.forEach(ri=>{list[ri]=makeRow(f.prefix,f.range[0]+ri);});renderForm();}
+async function doExport(){
+  const prodNum=document.getElementById('ddProdNum').value.trim();
+  const url=(document.getElementById('ddUrl').value.trim())||GSHEET_URL;
+  const errEl=document.getElementById('ddErr'),sucEl=document.getElementById('ddSuc');
+  errEl.style.display='none';sucEl.style.display='none';
+  if(!prodNum){errEl.textContent='Production Number zaroori hai!';errEl.style.display='block';return;}
+  if(isProdNumberUsed(prodNum)){errEl.textContent=`⛔ "${prodNum}" pehle se Data Done ho chuka hai!`;errEl.style.display='block';return;}
+  saveVisibleInputs();
+  const fi=activeForm,f=FORMS[fi],list=entries[f.id];
+  const matchIndices=[];
+  list.forEach((r,ri)=>{if((r.prod||'').trim().toLowerCase()===prodNum.toLowerCase())matchIndices.push(ri);});
+  if(matchIndices.length===0){errEl.textContent=`⚠️ "${prodNum}" wali koi row nahi mili! Pehle table me Prod No field me same number likho aur Day Save karo.`;errEl.style.display='block';return;}
+  const rowsToExport=matchIndices.map(ri=>list[ri]);
+  // Check at least one day is saved
+  const hasSavedDay=rowsToExport.some(r=>r.days.some(d=>d.savedDay));
+  if(!hasSavedDay){errEl.textContent='⚠️ Koi bhi din Save nahi hua! Pehle "💾 Save Day" button dabao.';errEl.style.display='block';return;}
+  if(url&&url.includes('script.google.com')){
+    const data=rowsToExport.map(r=>{
+      const obj={shade:r.shade,prod:r.prod||prodNum,metre:r.metre,totalPis:getGrandTotal(r)};
+      r.days.forEach((d,di)=>{
+        if(!d.savedDay)return;
+        obj[`d${di+1}_date`]=d.date;
+        obj[`d${di+1}_labour`]=d.labour;
+        obj[`d${di+1}_machine`]=d.machine;
+        obj[`d${di+1}_box`]=d.box;
+        obj[`d${di+1}_manPis`]=d.manualPis;
+        obj[`d${di+1}_pis`]=getDayPis(r,di);
+      });
+      return obj;
+    });
+    const payload=JSON.stringify({productionNumber:prodNum,form:f.label,data:data});
+    sucEl.textContent='⏳ Bhej raha hai...';sucEl.style.display='block';
+    try{
+      // Content-Type must be text/plain for no-cors POST to Apps Script
+      await fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:payload});
+      // Also send final totalPis update for each row
+      for(const row of rowsToExport){
+        const finalPayload=JSON.stringify({action:'dataDone',productionNumber:prodNum,totalPis:getGrandTotal(row)});
+        await fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:finalPayload});
+      }
+      sucEl.textContent='✅ Data Google Sheet me bhej diya! Sheet open karke check karo.';
+      markProdNumberUsed(prodNum);
+      resetRows(matchIndices);
+      toast('✅ '+prodNum+' — Sheet me gaya! Row clear ho gayi.');
+      setTimeout(closeDd,2500);
+    }catch(e){
+      errEl.textContent='❌ Error: '+e.message;
+      errEl.style.display='block';
+      sucEl.style.display='none';
+    }
+  }else{
+    const csv=buildCSV(prodNum,rowsToExport);
+    const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`production_${prodNum}_${FORMS[activeForm].id}.csv`;a.click();
+    sucEl.textContent='✅ CSV download ho gayi!';sucEl.style.display='block';markProdNumberUsed(prodNum);resetRows(matchIndices);setTimeout(closeDd,1200);
+  }
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('pwdModal').style.display!=='none')document.getElementById('pwdOkBtn').click();});
+renderTabs();
+renderForm();
+</script>
+</body>
+</html>
